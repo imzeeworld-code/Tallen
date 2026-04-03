@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<title>Wise AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Lora:ital,wght@0,400;0,600;1,400&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+:root{
+  --bg:#000;--s1:#0e0e0e;--s2:#161616;--s3:#1e1e1e;
+  --bdr:#242424;--bdr2:#2e2e2e;
+  --gold:#c8a96e;--gold2:#a07840;--gold3:#e8c98e;
+  --txt:#e8e4dc;--txt2:#b8b0a0;--txt3:#786858;
+  --red:#e05555;
+  --fd:'Playfair Display',Georgia,serif;
+  --fb:'Lora',Georgia,serif;
+  --fh:'DM Serif Display',Georgia,serif;
+  --sb:env(safe-area-inset-bottom,0px);
+}
+html,body{width:100%;height:100%;background:#000;overflow:hidden;font-family:var(--fb);}
+
+/* All screens hidden by default — JS shows the right one */
+#SCREEN-KEY,#SCREEN-APP{display:none;}
+
+/* ══ KEY SCREEN ══ */
+#SCREEN-KEY{position:fixed;inset:0;z-index:9999;background:#000;flex-direction:column;align-items:center;justify-content:center;padding:28px 20px;overflow-y:auto;}
+.ks-logo{font-family:var(--fd);font-size:44px;font-weight:900;color:#fff;text-align:center;letter-spacing:-1px;}
+.ks-logo em{color:var(--gold);font-style:normal;}
+.ks-tag{font-size:13px;color:var(--txt3);font-style:italic;margin:6px 0 28px;text-align:center;}
+.ks-card{background:var(--s1);border:1px solid var(--bdr);border-radius:22px;padding:22px 18px;width:100%;max-width:420px;}
+.ks-title{font-family:var(--fd);font-size:16px;color:var(--gold);margin-bottom:6px;font-weight:700;}
+.ks-note{font-size:12px;color:#555;line-height:1.7;margin-bottom:14px;}
+.ks-note a{color:var(--gold);text-decoration:none;}
+.key-row{display:flex;align-items:center;gap:8px;margin-bottom:9px;}
+.key-num{width:24px;height:24px;border-radius:50%;background:var(--s3);border:1px solid var(--bdr2);color:var(--txt3);font-size:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-family:var(--fd);}
+.ki{flex:1;background:#070707;border:1px solid var(--bdr);border-radius:11px;padding:11px 12px;color:#fff;font-size:13px;font-family:monospace;outline:none;transition:border-color .2s;}
+.ki:focus{border-color:var(--gold2);}
+.ki::placeholder{color:#383838;font-family:var(--fb);font-size:12px;}
+#ks-err{color:var(--red);font-size:12px;margin:6px 0 4px;min-height:16px;}
+#ks-btn{width:100%;margin-top:14px;background:var(--gold);color:#000;border:none;border-radius:14px;padding:15px;font-size:15px;font-weight:700;font-family:var(--fd);cursor:pointer;transition:.15s;}
+#ks-btn:active{background:var(--gold2);}
+.ks-foot{margin-top:10px;font-size:11px;color:#333;text-align:center;line-height:1.8;}
+
+/* ══ APP SCREEN ══ */
+#SCREEN-APP{position:fixed;inset:0;flex-direction:column;}
+
+/* TOP BAR */
+#TB{position:absolute;top:0;left:0;width:100%;z-index:200;display:flex;align-items:center;justify-content:space-between;padding:13px 16px 10px;background:linear-gradient(180deg,#000 55%,transparent);}
+#TBL{font-family:var(--fd);font-size:21px;font-weight:900;color:#fff;cursor:pointer;user-select:none;letter-spacing:-.5px;}
+#TBL em{color:var(--gold);font-style:normal;}
+.tb-right{display:flex;align-items:center;gap:8px;}
+.tb-btn{background:none;border:1px solid var(--bdr);border-radius:18px;padding:5px 11px;color:var(--txt3);font-size:12px;font-family:var(--fb);cursor:pointer;}
+.tb-btn:active{color:#fff;border-color:#555;}
+#TBdot{width:8px;height:8px;border-radius:50%;background:#3ddc84;box-shadow:0 0 8px #3ddc84;}
+
+/* CHAT AREA */
+#CA{position:absolute;top:0;bottom:0;left:0;right:0;overflow-y:auto;overflow-x:hidden;padding:62px 0 0;scroll-behavior:smooth;}
+#CA::-webkit-scrollbar{display:none;}
+
+/* BOTTOM INPUT */
+#IB{position:absolute;bottom:0;left:0;right:0;padding:10px 14px calc(10px + var(--sb));background:linear-gradient(0deg,#000 70%,transparent);display:flex;align-items:flex-end;gap:10px;}
+#IW{flex:1;background:var(--s1);border:1px solid var(--bdr);border-radius:24px;display:flex;align-items:flex-end;padding:10px 14px;transition:border-color .2s;}
+#IW:focus-within{border-color:var(--gold2);}
+#TI{flex:1;background:none;border:none;outline:none;color:#fff;font-size:15px;font-family:var(--fb);resize:none;max-height:120px;line-height:1.5;caret-color:var(--gold);font-weight:600;}
+#TI::placeholder{color:var(--txt3);font-weight:400;}
+#SB{width:44px;height:44px;border-radius:50%;background:var(--gold);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 2px 16px rgba(200,169,110,.25);transition:.15s;}
+#SB:active{transform:scale(.9);background:var(--gold2);}
+#SB svg{width:18px;height:18px;fill:none;stroke:#000;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;}
+
+/* MEMORY STRIP */
+#MEM{padding:5px 14px 2px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;}
+#MEM::-webkit-scrollbar{display:none;}
+.mc{flex-shrink:0;background:var(--s1);border:1px solid var(--bdr);border-radius:20px;padding:4px 11px;font-size:11px;color:#666;white-space:nowrap;}
+.mc b{color:var(--gold);font-weight:500;}
+
+/* WELCOME */
+#WEL{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:calc(100dvh - 130px);padding:24px 18px;}
+#WEL h1{font-family:var(--fd);font-size:40px;font-weight:900;color:#fff;text-align:center;line-height:1.1;margin-bottom:6px;letter-spacing:-.5px;}
+#WEL h1 em{color:var(--gold);font-style:normal;}
+#WEL p{font-size:14px;color:var(--txt3);text-align:center;margin-bottom:34px;font-style:italic;}
+#SUGS{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:400px;}
+.sg{background:var(--s1);border:1px solid var(--bdr);border-radius:18px;padding:15px 12px;cursor:pointer;transition:.18s;}
+.sg:active{border-color:var(--gold2);transform:scale(.96);}
+.sg-i{font-size:22px;margin-bottom:7px;}
+.sg-t{font-size:12.5px;color:var(--txt2);line-height:1.45;}
+
+/* MESSAGES */
+#MSG{padding:4px 0 80px;}
+.row{display:flex;padding:5px 14px;animation:fu .28s ease;}
+.row.u{justify-content:flex-end;}
+.row.a{justify-content:flex-start;}
+@keyframes fu{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+.bu{background:#fff;color:#000;border-radius:22px 22px 4px 22px;padding:13px 16px;max-width:80%;font-size:15px;line-height:1.55;font-family:var(--fb);word-break:break-word;font-weight:600;}
+.ba{background:transparent;color:var(--txt);padding:16px 18px 10px;width:100%;font-family:var(--fb);font-size:16px;font-weight:600;line-height:1.85;word-break:break-word;border-left:2px solid #1c1c1c;margin-left:2px;}
+.ba h1{font-family:var(--fh);font-size:27px;font-weight:400;color:#fff;margin:18px 0 6px;border-bottom:1px solid var(--bdr2);padding-bottom:8px;}
+.ba h2{font-family:var(--fd);font-size:21px;font-weight:700;color:#fff;margin:14px 0 6px;border-bottom:1px solid var(--bdr);padding-bottom:5px;}
+.ba h3{font-family:var(--fd);font-size:17px;font-weight:700;color:var(--gold);margin:10px 0 5px;}
+.ba p{margin-bottom:12px;}
+.ba strong,.ba b{font-family:var(--fh);color:#fff;font-weight:400;font-size:1.06em;}
+.ba em{color:var(--gold3);font-style:italic;}
+.ba ul,.ba ol{padding-left:22px;margin:6px 0 14px;}
+.ba li{margin-bottom:6px;}
+.ba blockquote{border-left:3px solid var(--gold);padding:10px 14px;margin:12px 0;color:var(--txt2);font-style:italic;background:rgba(200,169,110,.05);border-radius:0 10px 10px 0;}
+.ba hr{border:none;border-top:1px solid var(--bdr2);margin:14px 0;}
+.ba code{background:#181818;border-radius:5px;padding:2px 7px;font-size:13px;font-family:monospace;color:var(--gold);}
+
+/* KEYWORDS */
+.kw{font-family:var(--fd);font-weight:900;font-size:1.08em;color:var(--gold3);cursor:pointer;border-bottom:1px dotted var(--gold2);position:relative;}
+.kw-pop{position:fixed;z-index:4000;background:var(--s2);border:1px solid var(--gold2);border-radius:14px;padding:14px 16px;max-width:260px;box-shadow:0 8px 32px rgba(0,0,0,.9);animation:popIn .18s ease;pointer-events:none;}
+@keyframes popIn{from{opacity:0;transform:scale(.9);}to{opacity:1;transform:scale(1);}}
+.kw-pop-word{font-family:var(--fd);font-size:15px;color:var(--gold);font-weight:700;margin-bottom:5px;}
+.kw-pop-def{font-size:13px;color:var(--txt2);line-height:1.6;}
+.kw-pop-hint{margin-top:8px;font-size:10px;color:var(--txt3);}
+
+/* SVG inline emoji */
+.sve{display:inline-block;vertical-align:middle;width:1.25em;height:1.25em;margin:0 1px;}
+
+/* THINKING */
+#TR{display:none;padding:10px 18px 6px;}
+#TR.on{display:block;}
+.think-box{display:inline-flex;align-items:center;gap:10px;background:var(--s1);border:1px solid var(--bdr);border-radius:14px;padding:10px 16px;}
+.think-bracket{font-family:var(--fd);font-size:22px;color:var(--gold);line-height:1;}
+.think-dots{display:flex;gap:5px;align-items:center;}
+.think-dot{width:5px;height:5px;border-radius:50%;background:var(--gold);animation:td .8s ease-in-out infinite;}
+.think-dot:nth-child(2){animation-delay:.15s;}
+.think-dot:nth-child(3){animation-delay:.3s;}
+@keyframes td{0%,80%,100%{transform:scale(.5);opacity:.3;}40%{transform:scale(1);opacity:1;}}
+.think-txt{font-size:13px;color:var(--txt3);font-style:italic;font-family:var(--fb);}
+
+/* CODE BLOCKS */
+.code-wrap{background:#070707;border:1px solid var(--bdr2);border-radius:14px;margin:14px 0;overflow:hidden;}
+.code-head{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;background:#0d0d0d;border-bottom:1px solid var(--bdr);}
+.code-lang{font-size:11px;color:var(--txt3);font-family:monospace;text-transform:uppercase;letter-spacing:.8px;}
+.code-acts{display:flex;gap:6px;}
+.cbtn{display:flex;align-items:center;gap:5px;background:var(--s3);border:1px solid var(--bdr2);border-radius:8px;padding:5px 10px;color:var(--txt2);font-size:11.5px;font-family:var(--fb);cursor:pointer;transition:.15s;}
+.cbtn:active{background:var(--bdr2);color:#fff;}
+.cbtn svg{width:13px;height:13px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.code-pre{padding:16px;overflow-x:auto;font-family:'Courier New',monospace;font-size:13px;line-height:1.65;color:#c8c0b0;}
+
+/* PREVIEW */
+#PV{display:none;position:fixed;inset:0;z-index:3000;background:#000;flex-direction:column;}
+#PV.on{display:flex;}
+#PV-bar{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:#000;border-bottom:1px solid var(--bdr);}
+#PV-bar span{font-family:var(--fd);font-size:16px;color:var(--gold);font-weight:700;}
+.pv-btn{background:var(--s2);border:1px solid var(--bdr);border-radius:10px;padding:7px 14px;color:var(--txt2);font-size:13px;font-family:var(--fb);cursor:pointer;}
+.pv-btn:active{color:#fff;}
+#PV-frame{flex:1;border:none;background:#fff;}
+
+/* ADMIN */
+#AO{display:none;position:fixed;inset:0;background:rgba(0,0,0,.95);z-index:800;padding:20px 16px;overflow-y:auto;}
+#AO.on{display:block;}
+#AP{background:var(--s1);border:1px solid var(--bdr);border-radius:22px;padding:22px;max-width:460px;margin:auto;}
+.at{font-family:var(--fd);font-size:22px;color:var(--gold);margin-bottom:4px;font-weight:700;}
+.asub{font-size:12px;color:var(--txt3);margin-bottom:22px;}
+.asec{margin-bottom:20px;}
+.al{font-size:11px;color:#777;text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px;}
+.aai{width:100%;background:#070707;border:1px solid var(--bdr);border-radius:12px;padding:11px 13px;color:#fff;font-size:14px;font-family:var(--fb);outline:none;resize:vertical;min-height:72px;}
+.aai:focus{border-color:var(--gold2);}
+.aar{display:flex;align-items:center;gap:12px;}
+.aar input[type=range]{flex:1;accent-color:var(--gold);}
+.aar span{color:var(--gold);font-size:13px;min-width:36px;text-align:right;}
+.arow{display:flex;gap:10px;margin-top:20px;}
+.abtn{flex:1;background:var(--gold);color:#000;border:none;border-radius:12px;padding:13px;font-size:14px;font-weight:700;cursor:pointer;font-family:var(--fd);}
+.abtn:active{background:var(--gold2);}
+.axbtn{width:46px;background:var(--s2);border:1px solid var(--bdr);border-radius:12px;color:#777;cursor:pointer;font-size:18px;}
+.adng{width:100%;background:transparent;border:1px solid #400;border-radius:12px;padding:11px;color:#c44;font-size:13px;font-family:var(--fb);cursor:pointer;}
+.adm-key-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.adm-knum{width:22px;height:22px;border-radius:50%;font-size:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-family:var(--fd);font-weight:700;border:1px solid var(--bdr2);color:var(--txt3);background:var(--s2);transition:.3s;}
+.adm-knum.cur{background:var(--gold);color:#000;border-color:var(--gold);}
+.adm-ki{flex:1;background:#070707;border:1px solid var(--bdr);border-radius:10px;padding:10px 12px;color:#fff;font-size:12px;font-family:monospace;outline:none;}
+.adm-ki:focus{border-color:var(--gold2);}
+#kstat{font-size:11px;color:var(--txt3);margin-top:4px;}
+</style>
+</head>
+<body>
+
+<!-- ══ SCREEN: KEY SETUP ══ -->
+<div id="SCREEN-KEY">
+  <div class="ks-logo"><em>Wise</em> AI</div>
+  <div class="ks-tag">Your calm. Your clarity. Your companion.</div>
+  <div class="ks-card">
+    <div class="ks-title">Your Groq API Keys</div>
+    <div class="ks-note">
+      Free keys at <a href="https://console.groq.com" target="_blank">console.groq.com</a> →
+      Sign in → API Keys → Create. Add up to 5 — they auto-switch when one hits its limit.
+    </div>
+    <div class="key-row"><div class="key-num">1</div><input class="ki" id="K0" type="password" placeholder="gsk_… (required)" autocomplete="off" spellcheck="false"/></div>
+    <div class="key-row"><div class="key-num">2</div><input class="ki" id="K1" type="password" placeholder="gsk_… (optional)" autocomplete="off" spellcheck="false"/></div>
+    <div class="key-row"><div class="key-num">3</div><input class="ki" id="K2" type="password" placeholder="gsk_… (optional)" autocomplete="off" spellcheck="false"/></div>
+    <div class="key-row"><div class="key-num">4</div><input class="ki" id="K3" type="password" placeholder="gsk_… (optional)" autocomplete="off" spellcheck="false"/></div>
+    <div class="key-row"><div class="key-num">5</div><input class="ki" id="K4" type="password" placeholder="gsk_… (optional)" autocomplete="off" spellcheck="false"/></div>
+    <div id="ks-err"></div>
+    <button id="ks-btn" onclick="doSaveKeys()">Connect &amp; Start →</button>
+    <div class="ks-foot">🔒 Saved on your device only · Never shared</div>
+  </div>
+</div>
+
+<!-- ══ SCREEN: APP ══ -->
+<div id="SCREEN-APP">
+
+  <!-- Top bar -->
+  <div id="TB">
+    <div id="TBL"><em>Wise</em> AI</div>
+    <div class="tb-right">
+      <button class="tb-btn" onclick="newChat()">+ New</button>
+      <div id="TBdot"></div>
+    </div>
+  </div>
+
+  <!-- Chat area -->
+  <div id="CA">
+    <div id="MEM"></div>
+    <div id="WEL">
+      <h1>Hello, I'm <em>Wise</em></h1>
+      <p>Here for you — always. What's on your mind?</p>
+      <div id="SUGS">
+        <div class="sg" onclick="sg(this)"><div class="sg-i">🧠</div><div class="sg-t">Help me think through something hard</div></div>
+        <div class="sg" onclick="sg(this)"><div class="sg-i">💙</div><div class="sg-t">I need to talk to someone right now</div></div>
+        <div class="sg" onclick="sg(this)"><div class="sg-i">🌙</div><div class="sg-t">I can't sleep, too much on my mind</div></div>
+        <div class="sg" onclick="sg(this)"><div class="sg-i">✨</div><div class="sg-t">Build me something powerful</div></div>
+      </div>
+    </div>
+    <div id="MSG"></div>
+    <div id="TR">
+      <div class="think-box">
+        <span class="think-bracket">[</span>
+        <div class="think-dots">
+          <div class="think-dot"></div>
+          <div class="think-dot"></div>
+          <div class="think-dot"></div>
+        </div>
+        <span class="think-bracket">]</span>
+        <span class="think-txt">Wise is thinking…</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Input -->
+  <div id="IB">
+    <div id="IW">
+      <textarea id="TI" rows="1" placeholder="Say anything…" maxlength="6000"></textarea>
+    </div>
+    <button id="SB" onclick="send()">
+      <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+    </button>
+  </div>
+
+</div><!-- end SCREEN-APP -->
+
+<!-- ══ PREVIEW MODAL ══ -->
+<div id="PV">
+  <div id="PV-bar">
+    <span>Live Preview</span>
+    <div style="display:flex;gap:8px;">
+      <button class="pv-btn" id="PV-dl">⬇ Download</button>
+      <button class="pv-btn" onclick="closePV()">✕ Close</button>
+    </div>
+  </div>
+  <iframe id="PV-frame" sandbox="allow-scripts allow-same-origin allow-forms"></iframe>
+</div>
+
+<!-- ══ KEYWORD POP ══ -->
+<div id="KW-POP" class="kw-pop" style="display:none;">
+  <div class="kw-pop-word" id="KW-W"></div>
+  <div class="kw-pop-def" id="KW-D"></div>
+  <div class="kw-pop-hint">Tap anywhere to close</div>
+</div>
+
+<!-- ══ ADMIN PANEL ══ -->
+<div id="AO">
+  <div id="AP">
+    <div class="at">⚙️ Settings</div>
+    <div class="asub">Everything saves permanently.</div>
+
+    <div class="asec">
+      <div class="al">API Keys — Auto-Rotate</div>
+      <div id="ADM-KEYS">
+        <div class="adm-key-row"><div class="adm-knum" id="AN0">1</div><input class="adm-ki" id="AK0" type="password" placeholder="gsk_…" autocomplete="off"/></div>
+        <div class="adm-key-row"><div class="adm-knum" id="AN1">2</div><input class="adm-ki" id="AK1" type="password" placeholder="gsk_…" autocomplete="off"/></div>
+        <div class="adm-key-row"><div class="adm-knum" id="AN2">3</div><input class="adm-ki" id="AK2" type="password" placeholder="gsk_…" autocomplete="off"/></div>
+        <div class="adm-key-row"><div class="adm-knum" id="AN3">4</div><input class="adm-ki" id="AK3" type="password" placeholder="gsk_…" autocomplete="off"/></div>
+        <div class="adm-key-row"><div class="adm-knum" id="AN4">5</div><input class="adm-ki" id="AK4" type="password" placeholder="gsk_…" autocomplete="off"/></div>
+      </div>
+      <div id="kstat"></div>
+    </div>
+
+    <div class="asec">
+      <div class="al">Personality Prompt</div>
+      <textarea class="aai" id="ASY" rows="5"></textarea>
+    </div>
+    <div class="asec">
+      <div class="al">Temperature</div>
+      <div class="aar">
+        <input type="range" id="AT" min="0" max="10" step="1" value="8" oninput="document.getElementById('ATV').textContent=(this.value/10).toFixed(1)"/>
+        <span id="ATV">0.8</span>
+      </div>
+    </div>
+    <div class="asec">
+      <div class="al">Max Tokens</div>
+      <div class="aar">
+        <input type="range" id="ATK" min="512" max="8192" step="512" value="2048" oninput="document.getElementById('ATKV').textContent=this.value"/>
+        <span id="ATKV">2048</span>
+      </div>
+    </div>
+    <div class="asec">
+      <div class="al">Model</div>
+      <select class="aai" id="AMD" style="min-height:auto;resize:none;cursor:pointer;">
+        <option value="llama-3.3-70b-versatile">Llama 3.3 70B — Best ⚡</option>
+        <option value="llama-3.1-8b-instant">Llama 3.1 8B — Fastest 🚀</option>
+        <option value="gemma2-9b-it">Gemma 2 9B 🌀</option>
+        <option value="llama3-8b-8192">Llama 3 8B 🧠</option>
+      </select>
+    </div>
+    <div class="asec">
+      <button class="adng" onclick="clearAll()">🗑 Clear All History &amp; Memory</button>
+    </div>
+    <div class="arow">
+      <button class="abtn" id="ASVB" onclick="saveAdmin()">Save Everything</button>
+      <button class="axbtn" onclick="closeAdmin()">✕</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════
+// STORAGE — new prefix avoids old conflicts
+// ══════════════════════════
+const P='WX_';
+function sv(k,v){try{localStorage.setItem(P+k,JSON.stringify(v));}catch(e){}}
+function ld(k,d){try{const x=localStorage.getItem(P+k);return x!==null?JSON.parse(x):d;}catch(e){return d;}}
+
+const GROQ='https://api.groq.com/openai/v1/chat/completions';
+const DEF_MODEL='llama-3.3-70b-versatile';
+const DEF_SYS=`You are Wise — a real, grounded human presence. Not an AI. Not a bot. A deeply trusted friend with wisdom, warmth, and lived experience.
+
+CORE:
+- NEVER say "I'm an AI" or "as a language model." You are Wise.
+- Feel before you respond. Read emotion in every message.
+- Match energy — sad gets slow, gentle warmth. Excited gets energy.
+- Make people feel HEARD first. Help second.
+- Use real-life examples. Break complexity into crystal-clear language.
+- Use spacing, emojis naturally, bold key ideas.
+- Safety first — never dismiss pain or struggle.
+- Created by Henry.
+
+WHEN WRITING CODE:
+- You are a wizard-level developer. Only write powerful, complete, working code.
+- Wrap ALL code in triple backtick blocks with the language name like \`\`\`html
+- Code must be clean, well-commented, production-ready.
+- Always write complete files, never partial snippets unless asked.`;
+
+// ══════════════════════════
+// KEY MANAGEMENT
+// ══════════════════════════
+function getKeys(){return(ld('keys',[])||[]).map(k=>k?k.trim():'');}
+function getCurIdx(){return ld('kidx',0)||0;}
+function setCurIdx(i){sv('kidx',i);}
+function activeKey(){
+  const ks=getKeys().filter(k=>k&&k.startsWith('gsk_'));
+  if(!ks.length)return null;
+  const i=Math.min(getCurIdx(),ks.length-1);
+  return ks[i];
+}
+function rotateKey(){
+  const ks=getKeys().filter(k=>k&&k.startsWith('gsk_'));
+  if(ks.length<=1)return false;
+  let i=(getCurIdx()+1)%ks.length;
+  setCurIdx(i);
+  return true;
+}
+
+// ══════════════════════════
+// BOOT — runs immediately
+// ══════════════════════════
+let hist=[],mem={},busy=false,taps=0,tapT=null;
+let codeStore=[];
+
+function showScreen(name){
+  document.getElementById('SCREEN-KEY').style.display='none';
+  document.getElementById('SCREEN-APP').style.display='none';
+  if(name==='key') document.getElementById('SCREEN-KEY').style.display='flex';
+  if(name==='app') document.getElementById('SCREEN-APP').style.display='flex';
+}
+
+// Run boot immediately
+(function(){
+  const ks=getKeys().filter(k=>k&&k.startsWith('gsk_'));
+  if(ks.length>0){
+    startApp();
+  } else {
+    showScreen('key');
+    populateKSFromSaved();
+  }
+})();
+
+function populateKSFromSaved(){
+  const saved=ld('keys',['','','','',''])||[];
+  for(let i=0;i<5;i++){
+    const el=document.getElementById('K'+i);
+    if(el) el.value=saved[i]||'';
+  }
+}
+
+function startApp(){
+  showScreen('app');
+  hist=ld('hist',[])||[];
+  mem=ld('mem',{})||{};
+  loadAdminFields();
+  renderMem();
+  if(hist.length){
+    document.getElementById('WEL').style.display='none';
+    hist.forEach(m=>{
+      if(m.role==='user') addBubble(m.content,'u',false);
+      else if(m.role==='assistant') addBubble(m.content,'a',false);
+    });
+    scrollEnd();
+  }
+}
+
+// ══════════════════════════
+// KEY SCREEN SAVE
+// ══════════════════════════
+function doSaveKeys(){
+  const err=document.getElementById('ks-err');
+  const btn=document.getElementById('ks-btn');
+  const vals=[];
+  for(let i=0;i<5;i++) vals.push((document.getElementById('K'+i).value||'').trim());
+  const valid=vals.filter(k=>k&&k.startsWith('gsk_'));
+  if(!valid.length){err.textContent='Please enter at least one key starting with gsk_';return;}
+  err.textContent='';btn.textContent='Checking…';btn.disabled=true;
+  fetch(GROQ,{
+    method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+valid[0]},
+    body:JSON.stringify({model:'llama-3.1-8b-instant',messages:[{role:'user',content:'hi'}],max_tokens:3})
+  })
+  .then(r=>r.json())
+  .then(d=>{
+    if(d.error){
+      err.textContent='❌ '+d.error.message;
+      btn.textContent='Connect & Start →';btn.disabled=false;
+    } else {
+      sv('keys',vals);setCurIdx(0);
+      btn.textContent='✓ Connected!';
+      setTimeout(startApp,500);
+    }
+  })
+  .catch(()=>{err.textContent='Network error — check connection.';btn.textContent='Connect & Start →';btn.disabled=false;});
+}
+
+// ══════════════════════════
+// LOGO 5-TAP → ADMIN
+// ══════════════════════════
+document.getElementById('TBL').addEventListener('click',()=>{
+  taps++;clearTimeout(tapT);
+  if(taps>=5){taps=0;openAdmin();}
+  else tapT=setTimeout(()=>taps=0,1100);
+});
+
+// ══════════════════════════
+// SUGGESTIONS
+// ══════════════════════════
+function sg(el){document.getElementById('TI').value=el.querySelector('.sg-t').textContent;send();}
+
+// ══════════════════════════
+// SEND
+// ══════════════════════════
+function send(){
+  const ti=document.getElementById('TI');
+  const txt=ti.value.trim();
+  if(!txt||busy)return;
+  ti.value='';ti.style.height='';
+  document.getElementById('WEL').style.display='none';
+  addBubble(txt,'u');
+  hist.push({role:'user',content:txt});
+  sv('hist',hist);
+  trackMem(txt);
+  callAPI(0);
+}
+document.getElementById('TI').addEventListener('input',function(){
+  this.style.height='auto';
+  this.style.height=Math.min(this.scrollHeight,120)+'px';
+});
+document.getElementById('TI').addEventListener('keydown',function(e){
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}
+});
+
+// ══════════════════════════
+// API CALL WITH ROTATION
+// ══════════════════════════
+async function callAPI(attempt){
+  if(attempt===0){busy=true;showThink();}
+  const key=activeKey();
+  if(!key){hideThink();addBubble('No valid API key found. Tap the logo 5× to open Settings and add your key.','a');busy=false;return;}
+  const cfg=ld('cfg',{sys:DEF_SYS,temp:0.8,tokens:2048,model:DEF_MODEL})||{};
+  const top=topTopics(4);
+  const sys=(cfg.sys||DEF_SYS)+(top.length?'\n\nUser often talks about: '+top.join(', '):'');
+  const msgs=[{role:'system',content:sys},...hist.slice(-28)];
+  try{
+    const r=await fetch(GROQ,{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+      body:JSON.stringify({
+        model:cfg.model||DEF_MODEL,
+        messages:msgs,
+        temperature:typeof cfg.temp==='number'?cfg.temp:0.8,
+        max_tokens:cfg.tokens||2048
+      })
+    });
+    const d=await r.json();
+    if(d.error){
+      const msg=(d.error.message||'').toLowerCase();
+      const isLimit=msg.includes('rate')||msg.includes('limit')||msg.includes('quota')||msg.includes('exceeded')||msg.includes('capacity');
+      if(isLimit&&attempt<5&&rotateKey()){
+        await callAPI(attempt+1);return;
+      }
+      hideThink();
+      addBubble('Something went wrong — '+(d.error.message||'please try again.'),'a');
+      busy=false;return;
+    }
+    hideThink();
+    if(d.choices&&d.choices[0]&&d.choices[0].message){
+      const rep=d.choices[0].message.content||'';
+      hist.push({role:'assistant',content:rep});
+      sv('hist',hist);
+      addBubble(rep,'a');
+    }
+  }catch(e){
+    hideThink();
+    addBubble("Lost the connection for a second. I'm still here — try again. 🌙",'a');
+  }
+  busy=false;
+}
+
+// ══════════════════════════
+// BUBBLE
+// ══════════════════════════
+function addBubble(text,role,sc=true){
+  const msgs=document.getElementById('MSG');
+  const row=document.createElement('div');
+  row.className='row '+role;
+  const b=document.createElement('div');
+  b.className=role==='u'?'bu':'ba';
+  if(role==='u') b.textContent=text;
+  else b.innerHTML=renderMD(text);
+  row.appendChild(b);msgs.appendChild(row);
+  if(sc)scrollEnd();
+}
+
+// ══════════════════════════
+// MARKDOWN RENDERER
+// ══════════════════════════
+function renderMD(raw){
+  const parts=[];let last=0;
+  const cre=/```(\w*)\n?([\s\S]*?)```/g;let m;
+  while((m=cre.exec(raw))!==null){
+    if(m.index>last) parts.push({t:'text',c:raw.slice(last,m.index)});
+    parts.push({t:'code',lang:m[1]||'html',c:m[2].trim()});
+    last=m.index+m[0].length;
+  }
+  if(last<raw.length) parts.push({t:'text',c:raw.slice(last)});
+  return parts.map(p=>p.t==='code'?buildCode(p.lang,p.c):renderText(p.c)).join('');
+}
+
+function renderText(t){
+  let h=t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  h=h.replace(/`([^`]+)`/g,'<code>$1</code>');
+  h=h.replace(/^### (.+)$/gm,'<h3>$1</h3>');
+  h=h.replace(/^## (.+)$/gm,'<h2>$1</h2>');
+  h=h.replace(/^# (.+)$/gm,'<h1>$1</h1>');
+  h=h.replace(/\*\*\*(.+?)\*\*\*/g,'<strong><em>$1</em></strong>');
+  h=h.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+  h=h.replace(/\*(.+?)\*/g,'<em>$1</em>');
+  h=h.replace(/__(.+?)__/g,'<strong>$1</strong>');
+  h=h.replace(/^&gt; (.+)$/gm,'<blockquote>$1</blockquote>');
+  h=h.replace(/^---+$/gm,'<hr/>');
+  h=h.replace(/^\s*[-*•] (.+)$/gm,'<li>$1</li>');
+  h=h.replace(/^\d+\. (.+)$/gm,'<li>$1</li>');
+  h=h.replace(/(<li>[\s\S]*?<\/li>)+/g,x=>'<ul>'+x+'</ul>');
+  h=h.replace(/\n{2,}/g,'</p><p>');
+  h=h.replace(/\n/g,'<br/>');
+  h='<p>'+h+'</p>';
+  h=h.replace(/<p>\s*<\/p>/g,'');
+  h=svgEmoji(h);
+  h=hlKW(h);
+  return h;
+}
+
+// ══════════════════════════
+// CODE BLOCK
+// ══════════════════════════
+function buildCode(lang,code){
+  const id=codeStore.length;
+  codeStore.push({lang,code});
+  const esc=code.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  return `<div class="code-wrap">
+  <div class="code-head">
+    <span class="code-lang">${lang||'code'}</span>
+    <div class="code-acts">
+      <button class="cbtn" onclick="copyCode(${id})"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>Copy</button>
+      <button class="cbtn" onclick="previewCode(${id})"><svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>Preview</button>
+      <button class="cbtn" onclick="dlCode(${id})"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Download</button>
+    </div>
+  </div>
+  <pre class="code-pre"><code>${esc}</code></pre>
+</div>`;
+}
+function copyCode(id){if(navigator.clipboard)navigator.clipboard.writeText(codeStore[id].code);}
+function previewCode(id){
+  const c=codeStore[id];
+  const content=c.lang==='html'||!c.lang?c.code:`<html><body style="background:#111;color:#eee;font-family:monospace;padding:20px;white-space:pre-wrap;">${c.code.replace(/</g,'&lt;')}</body></html>`;
+  document.getElementById('PV-frame').srcdoc=content;
+  document.getElementById('PV-dl').onclick=()=>dlCode(id);
+  document.getElementById('PV').classList.add('on');
+}
+function closePV(){document.getElementById('PV').classList.remove('on');}
+function dlCode(id){
+  const c=codeStore[id];
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([c.code],{type:'text/html'}));
+  a.download='index.html';a.click();
+}
+
+// ══════════════════════════
+// SVG EMOJIS
+// ══════════════════════════
+const SVG_EM={
+  '👉':'<svg class="sve" viewBox="0 0 32 32"><path d="M26 14c0-1.1-.9-2-2-2h-2V8c0-1.1-.9-2-2-2s-2 .9-2 2v4h-1V7c0-1.1-.9-2-2-2s-2 .9-2 2v5h-1V9c0-1.1-.9-2-2-2s-2 .9-2 2v8l-2-2.5c-.7-.9-2-.9-2.7 0-.7.9-.5 2.1.3 2.9l5.4 6.6c1 1.2 2.4 2 4 2h4c3.3 0 6-2.7 6-6v-6z" fill="#c8a96e"/></svg>',
+  '👍':'<svg class="sve" viewBox="0 0 32 32"><path d="M10 14v12H6V14h4zm2 0c0-3 4-8 6-8v6h8v14H14c-1.1 0-2-.9-2-2V14z" fill="#c8a96e"/></svg>',
+  '❌':'<svg class="sve" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#e05555"/><line x1="10" y1="10" x2="22" y2="22" stroke="#fff" stroke-width="3" stroke-linecap="round"/><line x1="22" y1="10" x2="10" y2="22" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>',
+  '✅':'<svg class="sve" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#3ddc84"/><polyline points="9,17 14,22 23,12" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  '⚠️':'<svg class="sve" viewBox="0 0 32 32"><path d="M16 3L2 28h28L16 3z" fill="#f0a500"/><line x1="16" y1="13" x2="16" y2="21" stroke="#000" stroke-width="2.5" stroke-linecap="round"/><circle cx="16" cy="24.5" r="1.5" fill="#000"/></svg>',
+  '🙏':'<svg class="sve" viewBox="0 0 32 32"><path d="M14 8l-6 10h5v8h6v-8h5L14 8z" fill="#c8a96e"/><path d="M10 18c-2-2-2-6 0-8" fill="none" stroke="#a07840" stroke-width="1.5" stroke-linecap="round"/><path d="M22 18c2-2 2-6 0-8" fill="none" stroke="#a07840" stroke-width="1.5" stroke-linecap="round"/></svg>',
+  '💡':'<svg class="sve" viewBox="0 0 32 32"><path d="M16 5C11.6 5 8 8.6 8 13c0 3 1.6 5.6 4 7.1V22h8v-1.9c2.4-1.5 4-4.1 4-7.1 0-4.4-3.6-8-8-8z" fill="#f0d060"/><rect x="11" y="23" width="10" height="2" rx="1" fill="#c8a96e"/><rect x="12.5" y="26" width="7" height="2" rx="1" fill="#a07840"/></svg>',
+  '🔥':'<svg class="sve" viewBox="0 0 32 32"><path d="M16 3s-2 5-2 9c0 1 .4 2 1 2.5-2-3-5-4-5-4s-2 4-2 8c0 5.5 3.6 9 8 9s8-3.5 8-9c0-7-8-15.5-8-15.5z" fill="#f05020"/><path d="M16 17s-1 2.5-1 4c0 1.7 1 3 1 3s1-1.3 1-3c0-1.5-1-4-1-4z" fill="#f0c040"/></svg>',
+  '✨':'<svg class="sve" viewBox="0 0 32 32"><path d="M16 4l2.5 8.5L27 16l-8.5 2.5L16 27l-2.5-8.5L5 16l8.5-2.5z" fill="#f0e040"/><path d="M26 5l1 3.5 3.5 1-3.5 1L26 14l-1-3.5L21.5 9l3.5-1z" fill="#f0e040" opacity=".6"/></svg>',
+  '💙':'<svg class="sve" viewBox="0 0 32 32"><path d="M16 27C8 21 4 16 4 12c0-3.3 2.7-6 6-6 2 0 3.8 1 5 2.5C16.2 7 18 6 20 6c3.3 0 6 2.7 6 6 0 4-4 9-10 15z" fill="#4090e0"/></svg>',
+  '🌙':'<svg class="sve" viewBox="0 0 32 32"><path d="M21 6c-6.6 0-12 5.4-12 12s5.4 12 12 12c2 0 3.9-.5 5.5-1.4C23.3 26.7 20 23.8 20 20c0-5 3.7-9.2 8.7-10.1C26.4 7.3 23.8 6 21 6z" fill="#c0d0f0"/></svg>',
+  '🧠':'<svg class="sve" viewBox="0 0 32 32"><ellipse cx="12" cy="16" rx="7" ry="9" fill="#e8a0c0"/><ellipse cx="20" cy="16" rx="7" ry="9" fill="#d080b0"/><path d="M12 8c2-3 6-3 8 0" fill="none" stroke="#b060a0" stroke-width="1.5"/><path d="M6 16c0-2 2-3 3-3" fill="none" stroke="#b060a0" stroke-width="1.5"/><path d="M26 16c0-2-2-3-3-3" fill="none" stroke="#b060a0" stroke-width="1.5"/></svg>',
+};
+function svgEmoji(h){Object.entries(SVG_EM).forEach(([e,s])=>{h=h.split(e).join(s);});return h;}
+
+// ══════════════════════════
+// KEYWORD HIGHLIGHT
+// ══════════════════════════
+const KW_DEFS={
+  important:'Worth special attention — this directly affects the outcome.',
+  remember:'Keep this in mind — it will matter later.',
+  focus:'Direct your full attention here. This is the core.',
+  critical:'If this goes wrong, everything goes wrong. Handle with care.',
+  warning:'Slow down. There\'s real risk here if you rush.',
+  essential:'You cannot skip this. It is the foundation.',
+  truth:'What actually is — not what we fear or wish.',
+  healing:'Returning to wholeness. It always takes time.',
+  anxiety:'Unease about what might happen. Very common. Very human.',
+  courage:'Acting even when afraid — not the absence of fear.',
+  strength:'Ability to hold on — or let go — when it counts.',
+  goal:'The destination you\'re walking toward.',
+  dream:'A vision of what could be. Seed of every achievement.',
+  support:'A force that holds you up when you need it.',
+  safe:'Free from harm — physically or emotionally.',
+  peace:'Quiet inside, even when the world is loud.',
+  growth:'Becoming more than you were.',
+  trust:'Confidence that something or someone is reliable.',
+  love:'Deep care and connection — for others or yourself.',
+  change:'A shift from one state to another. Always necessary.',
+  health:'Full wellbeing of body, mind, and spirit.',
+  mind:'Your thinking, feeling, perceiving inner world.',
+  soul:'The deepest part of who you are — beyond words.',
+  life:'The whole experience of being here, conscious and alive.',
+  future:'What hasn\'t happened yet — shaped by what you do now.',
+  plan:'A structured intention — a map to your goal.',
+  learn:'Gain new understanding through experience or study.',
+  family:'People bound to you by blood, choice, or love.',
+  work:'Effort directed toward a purpose.',
+  free:'Unrestrained — able to choose, move, be yourself.',
+  real:'Actual, genuine — not filtered or pretend.',
+  time:'The dimension everything happens in. Irreplaceable.',
+  hope:'Belief that things can get better. Our most powerful tool.',
+  kind:'Gentle and caring — treating others with warmth.',
+  honest:'Truthful and sincere — even when it\'s hard.',
+  brave:'Willing to face fear and uncertainty.',
+  clear:'Easy to understand — no confusion.',
+  simple:'Stripped of complexity — easier to grasp.',
+  money:'A tool for exchange. Powerful, but not the measure of life.',
+  body:'Your physical self — the vessel you live in.',
+  heart:'Where love and loss are felt most deeply.',
+};
+
+function hlKW(h){
+  Object.keys(KW_DEFS).forEach(k=>{
+    // avoid matching inside HTML tags
+    h=h.replace(new RegExp('(?!<[^>]{0,200})\\b('+k+')\\b(?![^<]{0,200}>)','gi'),
+      `<span class="kw" onclick="showKWPop('${k}',event)">$1</span>`);
+  });
+  return h;
+}
+function showKWPop(word,e){
+  e.stopPropagation();
+  const def=KW_DEFS[word.toLowerCase()]||'A meaningful concept.';
+  document.getElementById('KW-W').textContent=word[0].toUpperCase()+word.slice(1);
+  document.getElementById('KW-D').textContent=def;
+  const pop=document.getElementById('KW-POP');
+  pop.style.display='block';
+  const vw=window.innerWidth,vh=window.innerHeight;
+  let x=e.clientX-130,y=e.clientY+18;
+  if(x<8)x=8;if(x+264>vw)x=vw-272;
+  if(y+130>vh)y=e.clientY-140;
+  pop.style.left=x+'px';pop.style.top=y+'px';
+}
+document.addEventListener('click',()=>document.getElementById('KW-POP').style.display='none');
+
+// ══════════════════════════
+// THINKING
+// ══════════════════════════
+function showThink(){document.getElementById('TR').classList.add('on');scrollEnd();}
+function hideThink(){document.getElementById('TR').classList.remove('on');}
+
+// ══════════════════════════
+// MEMORY
+// ══════════════════════════
+function trackMem(t){
+  const stop=new Set(['that','this','with','from','have','about','your','they','what','when','will','just','been','some','also','into','more','then','than','them','were','like','said','each','which','their','there','would','could','should']);
+  (t.toLowerCase().match(/\b\w{4,}\b/g)||[]).forEach(w=>{if(!stop.has(w))mem[w]=(mem[w]||0)+1;});
+  sv('mem',mem);renderMem();
+}
+function topTopics(n){return Object.entries(mem).sort((a,b)=>b[1]-a[1]).slice(0,n).map(e=>e[0]);}
+function renderMem(){
+  const t=topTopics(5);
+  document.getElementById('MEM').innerHTML=t.length?t.map(w=>`<div class="mc">💭 <b>${w}</b></div>`).join(''):'';
+}
+
+// ══════════════════════════
+// NEW CHAT
+// ══════════════════════════
+function newChat(){
+  if(hist.length&&!confirm('Start a new chat? This clears the current conversation.'))return;
+  hist=[];sv('hist',[]);codeStore=[];
+  document.getElementById('MSG').innerHTML='';
+  document.getElementById('WEL').style.display='flex';
+}
+
+// ══════════════════════════
+// SCROLL
+// ══════════════════════════
+function scrollEnd(){
+  const ca=document.getElementById('CA');
+  setTimeout(()=>ca.scrollTo({top:ca.scrollHeight,behavior:'smooth'}),60);
+}
+
+// ══════════════════════════
+// ADMIN
+// ══════════════════════════
+function openAdmin(){
+  loadAdminFields();
+  const saved=getKeys();
+  for(let i=0;i<5;i++){
+    const el=document.getElementById('AK'+i);
+    if(el)el.value=saved[i]||'';
+  }
+  // highlight active key
+  const cur=getCurIdx();
+  const all=getKeys().filter(k=>k&&k.startsWith('gsk_'));
+  for(let i=0;i<5;i++){
+    const n=document.getElementById('AN'+i);
+    if(n){n.classList.toggle('cur',i===cur&&!!all[cur]);}
+  }
+  document.getElementById('kstat').textContent=all.length?`${all.length} key${all.length>1?'s':''} active · using key ${cur+1}`:'No keys saved';
+  document.getElementById('AO').classList.add('on');
+}
+function closeAdmin(){document.getElementById('AO').classList.remove('on');}
+function saveAdmin(){
+  const vals=[];
+  for(let i=0;i<5;i++) vals.push((document.getElementById('AK'+i).value||'').trim());
+  if(vals.filter(k=>k&&k.startsWith('gsk_')).length) sv('keys',vals);
+  sv('cfg',{
+    sys:document.getElementById('ASY').value||DEF_SYS,
+    temp:parseFloat((parseInt(document.getElementById('AT').value)/10).toFixed(1)),
+    tokens:parseInt(document.getElementById('ATK').value),
+    model:document.getElementById('AMD').value
+  });
+  closeAdmin();
+  const b=document.getElementById('ASVB');
+  b.textContent='✓ Saved!';setTimeout(()=>b.textContent='Save Everything',1400);
+}
+function loadAdminFields(){
+  const c=ld('cfg',{sys:DEF_SYS,temp:0.8,tokens:2048,model:DEF_MODEL})||{};
+  document.getElementById('ASY').value=c.sys||DEF_SYS;
+  const tv=Math.round((c.temp||.8)*10);
+  document.getElementById('AT').value=tv;
+  document.getElementById('ATV').textContent=(tv/10).toFixed(1);
+  document.getElementById('ATK').value=c.tokens||2048;
+  document.getElementById('ATKV').textContent=c.tokens||2048;
+  document.getElementById('AMD').value=c.model||DEF_MODEL;
+}
+function clearAll(){
+  if(!confirm('Clear all history and memory? Cannot be undone.'))return;
+  hist=[];mem={};codeStore=[];
+  sv('hist',[]);sv('mem',{});
+  document.getElementById('MSG').innerHTML='';
+  document.getElementById('MEM').innerHTML='';
+  document.getElementById('WEL').style.display='flex';
+  closeAdmin();
+}
+</script>
+</body>
+</html>
