@@ -550,13 +550,29 @@ document.querySelectorAll('.gh-tab').forEach(t=>{
 // GITHUB API
 // ══════════════════════════════════════
 async function ghFetch(path,method='GET',body=null){
-  const opts={method,headers:{'Authorization':'token '+gh.token,'Accept':'application/vnd.github.v3+json','Content-Type':'application/json'}};
+  if(!gh.token)return{ok:false,status:0,data:{message:'No token saved. Go to Connect tab and paste your token.'}};
+  const opts={
+    method,
+    headers:{
+      'Authorization':'Bearer '+gh.token,
+      'Accept':'application/vnd.github+json',
+      'X-GitHub-Api-Version':'2022-11-28',
+      'Content-Type':'application/json'
+    }
+  };
   if(body)opts.body=JSON.stringify(body);
   try{
     const r=await fetch('https://api.github.com'+path,opts);
-    const data=await r.json().catch(()=>({}));
+    let data={};try{data=await r.json()}catch{}
+    if(!r.ok){
+      const msg=data?.message||data?.errors?.[0]?.message||'HTTP '+r.status;
+      console.error('GitHub API error:',r.status,msg,path);
+    }
     return{ok:r.ok,status:r.status,data};
-  }catch(e){return{ok:false,status:0,data:{message:'Network error: '+e.message}}}
+  }catch(e){
+    console.error('GitHub fetch exception:',e);
+    return{ok:false,status:0,data:{message:'Network error — check your internet connection. '+e.message}}
+  }
 }
 
 // ══════════════════════════════════════
@@ -566,14 +582,20 @@ function loadGhUI(){
   $('gh-tok').value=gh.token||'';
   $('gh-hdr-user').textContent=gh.username?'@'+gh.username:'';
   $('gh-disc-btn').style.display=gh.token?'inline-flex':'none';
-  updateGhStatus(gh.token&&gh.username);
+  updateGhStatus(!!(gh.token&&gh.username));
   if(gh.username){updateProfileCard();updateStats()}
   if(gh.lastRepo){$('up-repo').value=gh.lastRepo;$('up-branch').value='main'}
 }
 
-function updateGhStatus(ok){
-  $('gh-dot').className='gh-dot'+(ok?' ok':'');
-  $('gh-stxt').innerHTML=ok?`Connected as <strong>@${esc(gh.username)}</strong>`:'Not connected — paste your token';
+function updateGhStatus(ok,errMsg=''){
+  $('gh-dot').className='gh-dot'+(ok?' ok':errMsg?' err':'');
+  if(ok){
+    $('gh-stxt').innerHTML=`Connected as <strong>@${esc(gh.username)}</strong> ✓`;
+  } else if(errMsg){
+    $('gh-stxt').innerHTML=`<span style="color:var(--danger)">${esc(errMsg)}</span>`;
+  } else {
+    $('gh-stxt').textContent='Not connected — paste your token below';
+  }
 }
 
 // ══════════════════════════════════════
@@ -583,25 +605,36 @@ $('gh-vis').onclick=()=>{const i=$('gh-tok');i.type=i.type==='password'?'text':'
 
 $('gh-connect-btn').onclick=async()=>{
   const token=$('gh-tok').value.trim();
-  if(!token){toast('Paste your token first');return}
-  toast('Verifying token…');
+  if(!token){
+    updateGhStatus(false,'Paste your token in the field above first');
+    toast('Paste your token first');return;
+  }
+  $('gh-connect-btn').disabled=true;
+  $('gh-connect-btn').textContent='Verifying…';
+  updateGhStatus(false,'Checking token with GitHub…');
   gh.token=token;
-  const{ok,data}=await ghFetch('/user');
+  const{ok,status,data}=await ghFetch('/user');
+  $('gh-connect-btn').disabled=false;
+  $('gh-connect-btn').textContent='⚡ Connect & Verify';
   if(ok&&data.login){
     gh.username=data.login;gh.name=data.name||data.login;
     gh.avatar=data.avatar_url||'';gh.bio=data.bio||'';
     gh.repos=data.public_repos||0;gh.followers=data.followers||0;gh.following=data.following||0;
     S.s('wai4_gh',gh);
-    updateGhStatus(true);
+    updateGhStatus(true,'');
     $('gh-hdr-user').textContent='@'+gh.username;
     $('gh-disc-btn').style.display='inline-flex';
     updateGhBtn();updateProfileCard();updateStats();
-    toast('🎉 Connected! Welcome, @'+gh.username);
+    toast('🎉 Connected! @'+gh.username);
     loadRepos();
   } else {
     gh.token='';
-    updateGhStatus(false);
-    toast('✗ Invalid token or network error');
+    const errMsg=status===401?'Token rejected (401) — generate a fresh token with repo+user scopes':
+                 status===403?'Token forbidden (403) — check token scopes include repo':
+                 status===0?'Network error — check your internet connection':
+                 'Error '+status+': '+(data?.message||'unknown');
+    updateGhStatus(false,errMsg);
+    toast('✗ '+errMsg.slice(0,60));
   }
 };
 
@@ -661,10 +694,24 @@ $('gh-create-repo-btn').onclick=async()=>{
   log.className='gh-log on';log.innerHTML='';prog.style.display='block';bar.style.width='5%';
   $('gh-create-repo-btn').disabled=true;
   function L(m){log.innerHTML+=`<div>${m}</div>`;log.scrollTop=log.scrollHeight}
+  if(!gh.token){
+    log.className='gh-log on';
+    L('<span class="lerr">✗ Not connected! Go to Connect tab, paste your token and tap Connect first.</span>');
+    $('gh-create-repo-btn').disabled=false;return;
+  }
   L(`<span class="linf">→ Creating "${name}"…</span>`);
-  const{ok,data}=await ghFetch('/user/repos','POST',{name,description:desc||'Created with Wise Ai — by Henry · Henicks GPT',private:isPrivate,auto_init:readme});
+  const{ok,status,data}=await ghFetch('/user/repos','POST',{name,description:desc||'Created with Wise Ai — by Henry · Henicks GPT',private:isPrivate,auto_init:readme});
   bar.style.width='55%';
-  if(!ok){L(`<span class="lerr">✗ ${esc(data?.message||'Failed')}</span>`);$('gh-create-repo-btn').disabled=false;return}
+  if(!ok){
+    const why=status===401?'Token invalid/expired — go to Connect tab and reconnect':
+              status===403?'Token missing repo scope — regenerate token and check repo scope':
+              status===422?'Repo name already exists or invalid characters — try a different name':
+              status===0?'Network error — check internet':
+              (data?.message||'Unknown error (HTTP '+status+')');
+    L(`<span class="lerr">✗ Failed: ${esc(why)}</span>`);
+    L(`<span class="lerr">Status: ${status}</span>`);
+    $('gh-create-repo-btn').disabled=false;return;
+  }
   L(`<span class="lok">✓ Repo created: ${esc(data.full_name)}</span>`);
   // rename default branch to main if needed
   if(readme&&branch!=='main'&&data.default_branch!==branch){
@@ -780,7 +827,16 @@ $('gh-upload-btn').onclick=async()=>{
   const branch=$('up-branch').value.trim()||'main';
   const msg=$('up-msg').value.trim()||'chore: upload files via Wise Ai by Henry';
   const pathPfx=($('up-path').value.trim()).replace(/^\/+|\/+$/g,'');
-  if(!repo){toast('Enter repo name (e.g. henicks/my-app)');return}
+  if(!gh.token){
+    $('up-log').className='gh-log on';
+    $('up-log').innerHTML='<div><span class="lerr">✗ Not connected to GitHub. Go to the Connect tab first.</span></div>';
+    return;
+  }
+  if(!repo){
+    $('up-log').className='gh-log on';
+    $('up-log').innerHTML='<div><span class="lerr">✗ Enter repo name above — e.g. henicks/my-project</span></div>';
+    return;
+  }
   if(uploadFiles.length===0){toast('Pick files first');return}
   const log=$('up-log'),prog=$('up-prog'),bar=$('up-bar');
   log.className='gh-log on';log.innerHTML='';prog.style.display='block';bar.style.width='0%';
